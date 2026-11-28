@@ -15,7 +15,12 @@ const images = [
   "",
   `src="${placeholder}"`,
 ];
-const html = images.map((attrs, i) => `
+const html = images.map((attrs, i) => i === 0 ? `
+  <div class="shot2-item" data-shot-item="1">
+    <drb-thumbnail class="shot2-item-thumbnail__media"><img ${attrs}></drb-thumbnail>
+    <a class="shot2-item-thumbnail__link" href="/shots/1-example"></a>
+    <span data-shot-like-count>1.2k</span>
+  </div>` : `
   <div class="shot-thumbnail" data-thumbnail-id="${i + 1}">
     <figure>${attrs ? `<img ${attrs}>` : ""}</figure>
     <a class="dribbble-link" href="https://dribbble.com/shots/${i + 1}-example">Shot</a>
@@ -30,7 +35,8 @@ function expectImages(shots: Shot[]): void {
     { id: 4, img: "https://cdn.dribbble.com/lazy-set.png?format=webp" },
     { id: 5, img: "https://cdn.dribbble.com/fallback.png" },
   ]);
-  expect(shots.every((shot) => shot.likes === 1200 && shot.comments === 2000000)).toBe(true);
+  expect(shots.every((shot) => shot.likes === 1200)).toBe(true);
+  expect(shots.map((shot) => shot.comments)).toEqual([0, 2000000, 2000000, 2000000, 2000000]);
 }
 
 describe("shot images", () => {
@@ -43,8 +49,8 @@ describe("shot images", () => {
     }
   });
 
-  test("browser executes the serialized extractor against controlled HTML", async () => {
-    // Intercept navigation, not $$eval: the production callback must work in Chromium.
+  test("browser parses rendered current and legacy cards", async () => {
+    // Exercise the rendered DOM path without depending on the live listing.
     const config = getConfig();
     const options = {
       disableSandbox: config.puppeteerDisableSandbox,

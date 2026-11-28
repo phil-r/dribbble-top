@@ -1,9 +1,9 @@
 import puppeteer from "puppeteer-extra";
 import pluginStealth from "puppeteer-extra-plugin-stealth";
 import AdblockerPlugin from "puppeteer-extra-plugin-adblocker";
-import type { Browser, Page } from "puppeteer";
-import type { RawShot, Shot } from "../types";
-import { normalizeShot } from "./normalize";
+import type { Browser } from "puppeteer";
+import type { Shot } from "../types";
+import { parseShots, shotSelector } from "./parse";
 
 export interface BrowserScrapeOptions {
   disableSandbox: boolean;
@@ -47,44 +47,6 @@ function getLaunchOptions(
   };
 }
 
-async function extractShotsInBrowser(page: Page): Promise<RawShot[]> {
-  return page.$$eval(".shot-thumbnail", (nodes) => {
-    const readText = (el: Element | null): string => (el ? (el.textContent || "").trim() : "");
-    const attr = (el: Element | null, name: string): string | null => (el ? el.getAttribute(name) : null);
-
-    return nodes.map((node) => {
-      const imgEl = node.querySelector("figure img");
-      const rawImg = ["src", "data-src", "srcset", "data-srcset"]
-        .map((name) => (attr(imgEl, name) || "").trim())
-        .find((value) => value && !/^data:/i.test(value)) || "";
-      const firstPart = rawImg.split("&")[0] ?? "";
-      const imgCandidate = firstPart.split(" ")[0] ?? "";
-      const img = imgCandidate.length > 0 ? imgCandidate : null;
-      const link = node.querySelector(".dribbble-link") as HTMLAnchorElement | null;
-      const userUrl = node.querySelector(".user-information .url") as HTMLAnchorElement | null;
-      const videoEl = node.querySelector(".video");
-
-      return {
-        id: node.getAttribute("data-thumbnail-id") ?? null,
-        img,
-        video: videoEl?.getAttribute("data-video-teaser-large") || null,
-        url: link?.href || null,
-        likes: readText(
-          node.querySelector("[data-shot-like-count]") ||
-            node.querySelector(".js-shot-likes-count")
-        ),
-        comments: readText(node.querySelector(".js-shot-comments-count")),
-        viewsString: readText(node.querySelector(".js-shot-views-count")),
-        title: readText(node.querySelector(".shot-title")),
-        author: {
-          name: readText(node.querySelector(".user-information .display-name")),
-          url: userUrl?.href || "",
-        },
-      };
-    });
-  });
-}
-
 async function launchBrowser(
   launchOptions: NonNullable<Parameters<typeof puppeteer.launch>[0]>
 ): Promise<Browser> {
@@ -126,8 +88,8 @@ export async function getTopFromBrowser(options: BrowserScrapeOptions): Promise<
     await page.evaluate(() => window.scrollBy(0, document.body.scrollHeight));
     await Bun.sleep(800);
 
-    const rawShots = await extractShotsInBrowser(page);
-    return rawShots.map(normalizeShot).filter((shot): shot is Shot => shot !== null);
+    const cards = await page.$$eval(shotSelector, (nodes) => nodes.map((node) => node.outerHTML).join("\n"));
+    return parseShots(cards);
   } finally {
     if (browser) {
       await browser.close().catch(() => undefined);
