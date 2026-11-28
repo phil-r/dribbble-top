@@ -14,10 +14,11 @@ export function createHandler(getTopImpl: GetTopFn): (request: Request) => Promi
     const { pathname } = new URL(request.url);
     const method = request.method.toUpperCase();
 
-    if ((pathname === "/" || pathname === "/top") && method !== "GET") {
+    const isTopHead = pathname === "/top" && method === "HEAD";
+    if ((pathname === "/" || pathname === "/top") && method !== "GET" && !isTopHead) {
       return new Response("Method Not Allowed", {
         status: 405,
-        headers: { Allow: "GET" },
+        headers: { Allow: pathname === "/top" ? "GET, HEAD" : "GET" },
       });
     }
 
@@ -28,8 +29,10 @@ export function createHandler(getTopImpl: GetTopFn): (request: Request) => Promi
     if (pathname === "/top") {
       try {
         const top = await getTopImpl();
+        if (isTopHead) return new Response(null, { status: 200 });
         return jsonResponse({ ok: true, top }, 200);
       } catch (error) {
+        if (isTopHead) return new Response(null, { status: 500 });
         const message = error instanceof Error ? error.message : String(error);
         return jsonResponse({ ok: false, error: message }, 500);
       }

@@ -20,6 +20,7 @@ API for most popular Dribbble shots.
 
 - `GET /` -> `hello!`
 - `GET /top` -> `{ ok: true, top: Shot[] }` or `{ ok: false, error: string }`
+- `HEAD /top` -> `200` if shots are available, `500` if fetching fails. No response body. Shares the 10-minute cache with `GET /top`.
 
 ## Environment Variables
 

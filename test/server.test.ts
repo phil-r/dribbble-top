@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
-import { startServer } from "../src/server";
+import { createHandler, startServer } from "../src/server";
 import type { Shot } from "../src/types";
 
 const servers: Bun.Server<unknown>[] = [];
@@ -74,7 +74,40 @@ describe("server routes", () => {
     expect(body).toEqual({ ok: false, error: "scrape failed" });
   });
 
-  test("non-GET /top returns 405 and does not run scraper", async () => {
+  test("HEAD /top retrieves shots without serializing them", async () => {
+    let calls = 0;
+    const top = Object.assign([] as Shot[], {
+      toJSON() {
+        throw new Error("HEAD must not serialize shots");
+      },
+    });
+    const handler = createHandler(async () => {
+      calls += 1;
+      return top;
+    });
+
+    const response = await handler(new Request("http://localhost/top", { method: "HEAD" }));
+
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe("");
+    expect(calls).toBe(1);
+  });
+
+  test("HEAD /top returns 500 without a body on scraper error", async () => {
+    let calls = 0;
+    const handler = createHandler(async () => {
+      calls += 1;
+      throw new Error("scrape failed");
+    });
+
+    const response = await handler(new Request("http://localhost/top", { method: "HEAD" }));
+
+    expect(response.status).toBe(500);
+    expect(await response.text()).toBe("");
+    expect(calls).toBe(1);
+  });
+
+  test("POST /top returns 405 and does not run scraper", async () => {
     let calls = 0;
     const server = startServer({
       port: 0,
@@ -89,7 +122,8 @@ describe("server routes", () => {
     const body = await response.text();
 
     expect(response.status).toBe(405);
-    expect(response.headers.get("allow")).toBe("GET");
+    const allowedMethods = response.headers.get("allow")?.split(",").map((method) => method.trim());
+    expect(allowedMethods?.sort()).toEqual(["GET", "HEAD"]);
     expect(body).toBe("Method Not Allowed");
     expect(calls).toBe(0);
   });
