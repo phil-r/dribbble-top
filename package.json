@@ -19,12 +19,12 @@
   },
   "dependencies": {
     "cheerio": "^1.1.2",
-    "puppeteer": "^25.16.0",
+    "puppeteer": "^25.19.0",
     "puppeteer-extra": "^3.3.6",
     "puppeteer-extra-plugin-adblocker": "^2.13.6",
     "puppeteer-extra-plugin-stealth": "^2.11.2"
   },
   "devDependencies": {
-    "bun-types": "^1.4.4"
+    "bun-types": "^1.4.5"
   }
 }
