@@ -15,8 +15,7 @@ export function parseShots(html: string): Shot[] {
     const rawImg = ["src", "data-src", "srcset", "data-srcset"]
       .map((name) => img.attr(name)?.trim())
       .find((value) => value && !/^data:/i.test(value));
-    // Lazy shot2 thumbnails use a size template; match the eager listing width.
-    const thumbnail = rawImg?.split(/[\s&]/)[0]?.replace("resize={width}x{height}", "resize=420x");
+    const thumbnail = rawImg?.split(/\s+/, 1)[0];
     const media = card.find("drb-thumbnail[hover-media-type='video']");
     const text = (selector: string): string => card.find(selector).first().text().trim();
     const href = (selector: string): string | undefined => card.find(selector).first().attr("href");

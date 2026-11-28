@@ -7,8 +7,8 @@ import type { Shot } from "../src/types";
 
 const placeholder = "data:image/gif;base64,R0lGODlhAQABAAAAACH5BAEKAAEALAAAAAABAAEAAAICTAEAOw==";
 const images = [
-  `src="${placeholder}" data-src="https://cdn.dribbble.com/lazy.png?format=webp&amp;resize=400x300"`,
-  'src="https://cdn.dribbble.com/real.png?format=webp&amp;resize=400x300" data-src="https://cdn.dribbble.com/other.png"',
+  `src="${placeholder}" data-src="https://cdn.dribbble.com/lazy.png?resize={width}x{height}&amp;format=webp&amp;crop=center&amp;v=2#preview"`,
+  'src="https://cdn.dribbble.com/real.png?crop=center&amp;resize=400x300&amp;vertical=center" data-src="https://cdn.dribbble.com/other.png"',
   `src="${placeholder}" srcset="https://cdn.dribbble.com/set.png?format=webp&amp;resize=400x300 400w, https://cdn.dribbble.com/large.png 800w"`,
   `src="${placeholder}" data-srcset="https://cdn.dribbble.com/lazy-set.png?format=webp&amp;resize=400x300 400w, https://cdn.dribbble.com/large.png 800w"`,
   `src="${placeholder}" data-src="${placeholder}" srcset="https://cdn.dribbble.com/fallback.png 1x"`,
@@ -18,7 +18,7 @@ const images = [
 const html = images.map((attrs, i) => i === 0 ? `
   <div class="shot2-item" data-shot-item="1">
     <drb-thumbnail class="shot2-item-thumbnail__media"><img ${attrs}></drb-thumbnail>
-    <a class="shot2-item-thumbnail__link" href="/shots/1-example"></a>
+    <a class="shot2-item-thumbnail__link" href="/shots/1-example?crop=center"></a>
     <span data-shot-like-count>1.2k</span>
   </div>` : `
   <div class="shot-thumbnail" data-thumbnail-id="${i + 1}">
@@ -29,12 +29,13 @@ const html = images.map((attrs, i) => i === 0 ? `
 
 function expectImages(shots: Shot[]): void {
   expect(shots.map(({ id, img }) => ({ id, img }))).toEqual([
-    { id: 1, img: "https://cdn.dribbble.com/lazy.png?format=webp" },
-    { id: 2, img: "https://cdn.dribbble.com/real.png?format=webp" },
+    { id: 1, img: "https://cdn.dribbble.com/lazy.png?format=webp&v=2#preview" },
+    { id: 2, img: "https://cdn.dribbble.com/real.png" },
     { id: 3, img: "https://cdn.dribbble.com/set.png?format=webp" },
     { id: 4, img: "https://cdn.dribbble.com/lazy-set.png?format=webp" },
     { id: 5, img: "https://cdn.dribbble.com/fallback.png" },
   ]);
+  expect(shots[0]?.url).toBe("https://dribbble.com/shots/1-example?crop=center");
   expect(shots.every((shot) => shot.likes === 1200)).toBe(true);
   expect(shots.map((shot) => shot.comments)).toEqual([0, 2000000, 2000000, 2000000, 2000000]);
 }

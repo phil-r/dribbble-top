@@ -31,6 +31,18 @@ function toAbsoluteUrl(url: string | null | undefined): string | null {
   }
 }
 
+const imageTransform = /^(?:crop|resize|fit|vertical|w|h|width|height|dpr)(?:=|$)/i;
+
+function stripImageTransforms(img: string): string {
+  // Filter only the query, without re-encoding retained parameters or changing relative URLs.
+  return img.replace(/^([^?#]*)\?([^#]*)/, (original: string, path: string, query: string) => {
+    const params = query.split("&");
+    const kept = params.filter((param) => !imageTransform.test(param));
+    if (kept.length === params.length) return original;
+    return kept.length ? `${path}?${kept.join("&")}` : path;
+  });
+}
+
 export function normalizeShot(rawShot: RawShot): Shot | null {
   const id = parseInteger(rawShot.id) || parseIdFromUrl(rawShot.url);
   const img = rawShot.img ?? null;
@@ -40,7 +52,7 @@ export function normalizeShot(rawShot: RawShot): Shot | null {
 
   return {
     id,
-    img,
+    img: stripImageTransforms(img),
     video: rawShot.video ?? null,
     url,
     likes: parseCount(rawShot.likes),
